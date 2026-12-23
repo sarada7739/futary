@@ -19,3 +19,19 @@
 - Expo Router で使う query-string が新しいデコーダーを読み込めるように、既定エクスポートに対応した。日本語と投稿 ID の復元をテストに追加した。simple-plist の XML 往復も確認した。
 - D1 の検査用 Proxy の batch は実体に束縛し、写真100件の一括処理と各 SQL の上限検査を維持した。ビルドとテストの同時実行によるファイル消失は、別々に実行して切り分けた。
 - 本番の利用者データ、Google の実アカウント、iPhone 通知サービスを使わず検証した。実機での通知と画面遷移は [確認手順](manual-check.md) に沿って別に行う。
+
+## 本番反映
+
+2026-12-23 12時06分（日本時間）、[PR の CI](https://github.com/sarada7739/futary/actions/runs/51233071426) 成功後にマージした `52eb816` の [main CI](https://github.com/sarada7739/futary/actions/runs/51233697225) と [Deploy](https://github.com/sarada7739/futary/actions/runs/51233697170) が成功。production 承認後に通知用の鍵を新規登録した。公開後に設定名の保持と、毎分の定期実行設定を確認。Worker バージョンは `6aadf86e-3e17-4b4d-bc36-0985c7bd7fee`。GitHub Dependabot の未解決警告は main 反映前53件、反映後0件。
+
+| 本番の確認先（nisoine.com） | 応答と内容 |
+|---|---|
+| `/app/` | 200、マニフェストへのリンクあり |
+| `/app/manifest.webmanifest` | 200、standalone、対象は /app/ |
+| `/app/push-sw.js` | 200、JavaScript として配信、通知タップ処理あり |
+| `/app/timeline` | 200、Nisoine の HTML |
+| `/api/auth/get-session` | 200、未認証でセッションなし |
+| `/api/health/get` | 200、D1 の疎通成功 |
+| `/api/push/status` | 403、未認証からの通知設定の参照を拒否 |
+
+実際の投稿や写真を読み出したり、利用者の端末に試験通知を送ったりしていない。
