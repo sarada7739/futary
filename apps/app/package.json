@@ -12,8 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@better-auth/expo": "^1.7.2",
-    "@expo/metro-runtime": "~57.0.13",
+    "@better-auth/expo": "^1.7.31",
+    "@expo/metro-runtime": "~57.0.19",
     "@futary/contract": "workspace:*",
     "@futary/date": "workspace:*",
     "@futary/ui": "workspace:*",
@@ -21,14 +21,14 @@
     "@orpc/contract": "1.15.0",
     "@orpc/tanstack-query": "1.15.0",
     "@tanstack/react-query": "^5.90.0",
-    "better-auth": "^1.7.2",
-    "expo": "~57.0.16",
-    "expo-constants": "~57.0.14",
+    "better-auth": "^1.7.31",
+    "expo": "~57.0.34",
+    "expo-constants": "~57.0.25",
     "expo-image-manipulator": "~57.0.14",
     "expo-image-picker": "~57.0.14",
     "expo-linear-gradient": "~57.0.1",
-    "expo-linking": "~57.0.7",
-    "expo-router": "~57.0.16",
+    "expo-linking": "~57.0.14",
+    "expo-router": "~57.0.32",
     "expo-secure-store": "^57.0.1",
     "expo-status-bar": "~57.0.1",
     "expo-web-browser": "^57.0.2",
@@ -39,14 +39,14 @@
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.2",
     "react-native-web": "^0.21.1",
-    "zod": "^4.1.11"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/react": "~19.2.2",
-    "jsdom": "^30.1.1",
+    "jsdom": "^30.1.3",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

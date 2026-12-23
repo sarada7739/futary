@@ -1,9 +1,10 @@
 import { Button, Screen, space, Text, useTheme } from "@futary/ui";
 import { useInfiniteQuery, useMutation, type InfiniteData } from "@tanstack/react-query";
 import type { Post } from "@futary/contract";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { PostCard } from "../../components/post-card";
+import { PendingPost } from "../../components/pending-post";
 import { useSession } from "../../lib/auth-client";
 import { useGuestMode } from "../../lib/guest-mode";
 import { orpc } from "../../lib/orpc";
@@ -22,13 +23,15 @@ export default function TimelineScreen() {
   const { data: session } = useSession();
   const myId = session?.user.id;
   const { isGuestMode, exitGuestMode } = useGuestMode();
+  const { post } = useLocalSearchParams<{ post?: string | string[] }>();
+  const postId = typeof post === "string" && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(post) ? post : undefined;
 
   // queryKey に viewerKey を含める（lib/viewer-key.ts。T9）。
   // post.list.key() を使う invalidate・setQueriesData は前方一致なので、
   // 末尾に viewerKey を足しても効く
   const viewerKey = useViewerQueryKey();
   const postListOptions = orpc.post.list.infiniteOptions({
-    input: (cursor: string | undefined) => ({ cursor }),
+    input: (cursor: string | undefined) => ({ cursor, postId }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     // 画面が前面にある間だけ更新する（背景では focusManager が止める。ADR-008）
@@ -36,7 +39,7 @@ export default function TimelineScreen() {
   });
   const query = useInfiniteQuery({
     ...postListOptions,
-    queryKey: [...postListOptions.queryKey, viewerKey],
+    queryKey: [...postListOptions.queryKey, postId, viewerKey],
   });
 
   const deletePost = useMutation(
@@ -111,13 +114,20 @@ export default function TimelineScreen() {
     <Screen>
       <FlatList
       data={posts}
+      ListHeaderComponent={postId ? (
+        <View style={{ marginBottom: space.md }}>
+          <Button variant="secondary" onPress={() => router.replace("/timeline")}>
+            タイムライン全体を見る
+          </Button>
+        </View>
+      ) : null}
       keyExtractor={(item) => item.id}
       // カードの間は sm（8）。間は ItemSeparatorComponent だけで作る（gap も足すと二重に掛かって 20 になる）
       contentContainerStyle={{ padding: space.lg, paddingBottom: TAB_BAR_CLEARANCE, flexGrow: 1 }}
       ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
       renderItem={({ item }) => {
         const isOwn = item.authorId === myId;
-        return (
+        const card = (
           <PostCard
             post={item}
             isOwn={isOwn}
@@ -132,9 +142,12 @@ export default function TimelineScreen() {
             }
           />
         );
+        return item.pendingReminder && !isOwn && myId && !isGuestMode
+          ? <PendingPost postId={item.id}>{card}</PendingPost>
+          : card;
       }}
       // 状態3: 投稿ゼロ
-      ListEmptyComponent={
+      ListEmptyComponent={postId ? <Text color="muted">この投稿は表示できません。</Text> :
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.md }}>
           <Text color="muted">まだ投稿がありません</Text>
           <Button

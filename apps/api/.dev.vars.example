@@ -42,3 +42,6 @@ ANTHROPIC_API_KEY=
 # （本番の Webhook の whsec_ とは別）。Price ID は wrangler.toml の [vars]
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
+
+# 071 投稿通知。未設定のままなら送信しない。ローカルでは node scripts/web-push-key.mjs --local で生成。
+WEB_PUSH_VAPID=

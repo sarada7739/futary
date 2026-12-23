@@ -6,6 +6,33 @@ import { expect, test } from "@playwright/test";
 //
 // 「デモを開く → 閲覧できる → 書き込みが拒否される」の3ステップを検証する。
 test.describe("未認証のデモ閲覧経路", () => {
+  test("通知用のファイルを /app/ に配信し、ゲストには通知の許可を求めない", async ({ page }) => {
+    // ヘッドレス Chromium の初期権限は denied のこともある。許可要求と購読の呼び出しを直接監視する。
+    await page.addInitScript(() => {
+      const mark = () => {
+        document.documentElement.dataset.pushRequested = "yes";
+        throw new Error("ゲストに通知を要求しました");
+      };
+      Notification.requestPermission = mark;
+      PushManager.prototype.subscribe = mark;
+    });
+    await page.goto("/app/");
+    await page.getByText("ゲストではじめる").click();
+    await expect(page.getByText("これはデモです")).toBeVisible();
+    const manifest = await page.request.get("/app/manifest.webmanifest");
+    expect(await manifest.json()).toMatchObject({ start_url: "/app/", scope: "/app/", display: "standalone" });
+    const result = await page.evaluate(async () => {
+      const existing = await navigator.serviceWorker.getRegistration();
+      // テストだけで登録する。配信パス・MIME・セキュリティヘッダを含めて確認し、通知の許可は求めない。
+      await navigator.serviceWorker.register("/app/push-sw.js", { scope: "/app/" });
+      const worker = await navigator.serviceWorker.ready;
+      const path = new URL(worker.scope).pathname;
+      await worker.unregister();
+      return { registeredByGuest: !!existing, path, requested: !!document.documentElement.dataset.pushRequested };
+    });
+    expect(result).toEqual({ registeredByGuest: false, path: "/app/", requested: false });
+  });
+
   test("ゲストではじめるとデモデータが閲覧でき、書き込みは拒否される", async ({ page }) => {
     await page.goto("/app/");
 

@@ -2,6 +2,7 @@ import { implementer } from "./implementer";
 import { coupleProcedures, inviteProcedures } from "./procedures/couple";
 import { meProcedures } from "./procedures/me";
 import { postProcedures } from "./procedures/post";
+import { pushProcedures } from "./procedures/push";
 import { reactionProcedures } from "./procedures/reaction";
 import { eventProcedures } from "./procedures/event";
 import { postUploadUrl } from "./procedures/upload";
@@ -75,6 +76,7 @@ export const router = implementer.router({
   admin: adminProcedures,
   invite: inviteProcedures,
   post: { ...postProcedures, uploadUrl: postUploadUrl },
+  push: pushProcedures,
   reaction: reactionProcedures,
   event: eventProcedures,
   stats: statsProcedures,

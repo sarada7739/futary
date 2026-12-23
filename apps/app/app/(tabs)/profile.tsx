@@ -22,6 +22,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { DateInput8 } from "../../components/date-input8";
 import { LegalLinks } from "../../components/legal-links";
+import { PushSettings } from "../../components/push-settings";
 import { LockBand } from "../../components/lock-band";
 import { WeatherAreaSheet } from "../../components/weather-area-sheet";
 import { ZipExportSheet } from "../../components/zip-export-sheet";
@@ -468,6 +469,8 @@ export default function ProfileScreen() {
           <Button onPress={handleSave} disabled={!canSave} testID="profile-save">
             {isSubmitting ? "保存中…" : "保存する"}
           </Button>
+
+          {Platform.OS === "web" && meQuery.data && <PushSettings key={meQuery.data.id} />}
 
           {/* 天気の地域（個人ごと。位置情報は取らない）。押すと都道府県 → 予報区のシート（058） */}
           <Card>

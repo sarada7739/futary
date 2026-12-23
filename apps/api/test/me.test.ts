@@ -97,6 +97,24 @@ async function createCouple(user: { id: string; name: string; email: string }) {
   return call(router.couple.create, {}, { context: contextFor(user) });
 }
 
+// 退会しない相手のセッションが残っても、ペアの通知先と予約は残らないことを確かめる。
+async function insertPartnerNotification(coupleId: string, userId: string, postId: string) {
+  const sessionId = crypto.randomUUID();
+  await db.batch([
+    db.prepare(
+      `INSERT INTO session (id, expires_at, token, created_at, updated_at, user_id)
+       VALUES (?1, unixepoch() + 3600, ?2, unixepoch(), unixepoch(), ?3)`,
+    ).bind(sessionId, crypto.randomUUID(), userId),
+    db.prepare(
+      `INSERT INTO push_subscriptions (session_id, couple_id, user_id, endpoint, p256dh, auth)
+       VALUES (?1, ?2, ?3, ?4, '試験用', '試験用')`,
+    ).bind(sessionId, coupleId, userId, crypto.randomUUID()),
+    db.prepare(
+      `INSERT INTO push_jobs (session_id, post_id, reminder, due_at) VALUES (?1, ?2, 1, unixepoch() + 86400)`,
+    ).bind(sessionId, postId),
+  ]);
+}
+
 async function uploadTestPostImage(coupleId: string, sizeBytes = 100, contentType = "image/jpeg"): Promise<string> {
   const imageId = generateImageId();
   await bucket.put(imageKeyFor(coupleId, imageId), new Uint8Array(sizeBytes), {
@@ -575,7 +593,8 @@ describe("me.delete", () => {
     const invite = await call(router.invite.issue, undefined, { context: contextFor(owner) });
     const partner = await createUser();
     await call(router.invite.accept, { code: invite.code }, { context: contextFor(partner) });
-    await call(router.post.create, { body: "投稿" }, { context: contextFor(owner) });
+    const post = await call(router.post.create, { body: "投稿" }, { context: contextFor(owner) });
+    await insertPartnerNotification(couple.id, partner.id, post.id);
     await call(
       router.event.create,
       { date: "2020-01-01", title: "予定", kind: "plan", repeatYearly: false, isShared: false },
@@ -675,6 +694,8 @@ describe("me.delete", () => {
         "invites",
         "posts",
         "post_images",
+        "push_subscriptions",
+        "push_jobs",
         "reactions",
         "events",
         "wishes",
@@ -720,6 +741,7 @@ describe("me.delete", () => {
       { body: "テスト投稿", images: [{ imageId: postImageId, width: 100, height: 100 }] },
       { context: contextFor(owner) },
     );
+    await insertPartnerNotification(couple.id, partner.id, post.id);
     await call(router.reaction.toggle, { postId: post.id, kind: "heart" }, { context: contextFor(partner) });
     await call(
       router.event.create,

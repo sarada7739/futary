@@ -21,6 +21,7 @@ export type { AlbumQuota, Couple, CoupleWithPlan, Plan, PlanState } from "./coup
 import { inviteAcceptContract, inviteIssueContract } from "./invite";
 import { postCreateContract, postDeleteContract, postListContract, postUploadUrlContract } from "./post";
 import { reactionToggleContract } from "./reaction";
+import { pushContract } from "./push.ts";
 import {
   eventCreateContract,
   eventDeleteContract,
@@ -97,6 +98,7 @@ export {
 } from "./album";
 
 export const contract = {
+  push: pushContract,
   health: {
     get: healthGetContract,
   },

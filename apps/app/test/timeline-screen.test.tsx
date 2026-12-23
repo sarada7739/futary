@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // タイムライン画面・投稿作成画面の画面結合テスト（008）。oRPC クライアントをモックし、
 // react-native-web + jsdom 上で TanStack Query の実際の動きと組み合わせて確かめる（サーバとの契約は
@@ -14,8 +14,15 @@ const { listMock, createMock, deleteMock, toggleReactionMock, pushMock, backMock
   backMock: vi.fn(),
 }));
 
-vi.mock("expo-router", () => ({
-  useRouter: () => ({ push: pushMock, back: backMock }),
+const { seen, search, replace } = vi.hoisted(() => ({
+  seen: vi.fn(),
+  search: {} as { post?: string },
+  replace: vi.fn(),
+}));
+vi.mock("expo-router", async () => ({
+  useRouter: () => ({ push: pushMock, back: backMock, replace }),
+  useLocalSearchParams: () => search,
+  useFocusEffect: (await import("react")).useEffect,
 }));
 
 // expo-image-picker は "expo" の副作用のあるセットアップ（__DEV__ を参照する async-require）経由で
@@ -42,6 +49,7 @@ vi.mock("../lib/auth-client", () => ({
 vi.mock("../lib/orpc", async () => {
   const { createTanstackQueryUtils } = await import("@orpc/tanstack-query");
   const client = {
+    push: { seen },
     post: {
       list: listMock,
       create: createMock,
@@ -76,9 +84,49 @@ function makePost(overrides: Partial<Record<string, unknown>> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   queryClient.clear();
+  delete search.post;
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("TimelineScreen", () => {
+  it("通知から開いた投稿を絞り込む。取得・画面外・非表示では再通知を止めず、前面で表示したら止める", async () => {
+    const postId = crypto.randomUUID();
+    search.post = postId;
+    seen.mockResolvedValue({ ok: true });
+    const post = makePost({ id: postId, authorId: "partner", pendingReminder: true });
+    listMock.mockResolvedValue({ items: [post], nextCursor: null });
+    let intersect!: (entries: Array<{ isIntersecting: boolean }>) => void;
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: typeof intersect) { intersect = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    render(<QueryClientProvider client={queryClient}><TimelineScreen /></QueryClientProvider>);
+    const back = await screen.findByText("タイムライン全体を見る");
+    expect(listMock).toHaveBeenCalledWith(expect.objectContaining({ postId }), expect.anything());
+    await waitFor(() => expect(intersect).toBeTypeOf("function"));
+    vi.useFakeTimers();
+    intersect([{ isIntersecting: false }]);
+    vi.advanceTimersByTime(600);
+    expect(seen).not.toHaveBeenCalled();
+    visibility.mockReturnValue("hidden");
+    intersect([{ isIntersecting: true }]);
+    vi.advanceTimersByTime(600);
+    expect(seen).not.toHaveBeenCalled();
+    visibility.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(500);
+    expect(seen).toHaveBeenCalledWith({ postId });
+    expect(seen).toHaveBeenCalledTimes(1);
+    fireEvent.click(back);
+    expect(replace).toHaveBeenCalledWith("/timeline");
+  });
+
   it("投稿一覧が表示される", async () => {
     listMock.mockResolvedValue({ items: [makePost()], nextCursor: null });
 

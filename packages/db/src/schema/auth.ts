@@ -28,8 +28,9 @@ export const session = sqliteTable("session", {
 
 export const account = sqliteTable("account", {
   id: text("id").primaryKey(),
-  // OIDC の issuer（Better Auth 1.7 で増えた）
-  issuer: text("issuer").notNull(),
+  // 1.7.3 以降の Better Auth は issuer を書かない。旧DBの必須列を維持し、唯一の
+  // プロバイダー Google の従来値を挿入時だけ補う。別プロバイダー追加時は先に必須制約を外す。
+  issuer: text("issuer").notNull().$defaultFn(() => "https://accounts.google.com"),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
   userId: text("user_id")

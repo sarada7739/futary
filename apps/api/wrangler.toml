@@ -13,6 +13,10 @@ routes = [
   { pattern = "www.nisoine.com", custom_domain = true },
 ]
 
+# 071: 未読の再通知・一時失敗の再試行と期限切れ購読の掃除。鍵が未設定なら配信しない。
+[triggers]
+crons = ["* * * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "futary-db"

@@ -388,6 +388,8 @@ describe("T3: D1 → R2 の順。R2 の削除が失敗しても手続きは成�
     const boundCounts: number[] = [];
     const recordingDb = new Proxy(db, {
       get(target, prop, receiver) {
+        // 新しい D1 の batch は内部のセッションを参照する。実行時の this を元の DB に保つ。
+        if (prop === "batch") return target.batch.bind(target);
         if (prop !== "prepare") return Reflect.get(target, prop, receiver);
         return (sql: string) => {
           const statement = target.prepare(sql);

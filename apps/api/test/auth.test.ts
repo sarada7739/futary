@@ -6,6 +6,25 @@ import type { Bindings } from "../src/index";
 
 const baseEnv = env as unknown as Bindings;
 
+describe("Google アカウントの互換性（071）", () => {
+  it("旧DBの必須列を保ったまま新規登録でき、同じ識別子で既存の利用者を引ける", async () => {
+    const { internalAdapter } = await createAuth(baseEnv).$context;
+    const accountId = crypto.randomUUID();
+    const providerId = "google";
+    const { user } = await internalAdapter.createOAuthUser(
+      { name: "テスト", email: accountId + "@example.com", emailVerified: true },
+      { accountId, providerId },
+    );
+    const row = await baseEnv.DB.prepare(
+      "SELECT issuer FROM account WHERE account_id = ?1 AND provider_id = ?2 AND user_id = ?3",
+    ).bind(accountId, providerId, user.id).first();
+    expect(row).toEqual({ issuer: "https://accounts.google.com" });
+    const found = await internalAdapter.findAccountByKey({ accountId, providerId });
+    expect(found?.userId).toBe(user.id);
+    expect(await internalAdapter.findAccountByKey({ accountId, providerId: "apple" })).toBeNull();
+  });
+});
+
 // 起動時の検証（fail-fast）が回帰しても気づけるようにする
 describe("createAuth の fail-fast 検証", () => {
   it("BETTER_AUTH_SECRET が未設定なら例外を投げる", () => {

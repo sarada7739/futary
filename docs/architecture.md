@@ -157,6 +157,8 @@ Worker は `run_worker_first = true` で全リクエストを先に受け、静�
 ### Better Auth 管理テーブル
 `user` / `session` / `account` / `verification`。スキーマは Better Auth の定義に従う。
 
+Better Auth 1.7.31 は `providerId` と `accountId` で本人を特定する。1.7.2 当時の必須列 `account.issuer` は旧版と共存できるよう残す。Google だけを扱う間は、Drizzle の挿入時の既定値で従来の `https://accounts.google.com` を補う。既存行は変更しない。Google 以外のプロバイダーを追加する前にこの列の必須制約を外す。
+
 ### アプリケーションテーブル
 
 ```
@@ -197,6 +199,22 @@ posts
   created_at   INTEGER NOT NULL
   deleted_at   INTEGER                       -- 論理削除
   INDEX (couple_id, created_at DESC)
+
+push_subscriptions                           -- 071。ブラウザのログインごとに1件
+  session_id TEXT PK -> session.id ON DELETE CASCADE
+  couple_id, user_id TEXT NOT NULL -> couple_members (couple_id, user_id) ON DELETE CASCADE
+  endpoint TEXT NOT NULL UNIQUE
+  p256dh, auth TEXT NOT NULL
+
+push_jobs                                    -- 071。本文と名前は持たない
+  id INTEGER PK AUTOINCREMENT
+  session_id TEXT NOT NULL -> push_subscriptions.session_id ON DELETE CASCADE
+  post_id TEXT NOT NULL -> posts.id ON DELETE CASCADE
+  reminder INTEGER NOT NULL                  -- 0 は初回、1 は再通知
+  due_at INTEGER NOT NULL                    -- 配信または再試行できる時刻
+  attempts INTEGER NOT NULL DEFAULT 0
+  UNIQUE (session_id) WHERE reminder = 1
+  INDEX (due_at), INDEX (post_id), INDEX (session_id)
 
 post_images                                 -- 031。1投稿に4枚まで
   post_id   TEXT    NOT NULL -> posts.id
@@ -354,6 +372,7 @@ admin_actions                                   -- 057。運営の操作の記�
 |---|---|
 | `post.list` | 一覧 |
 | `post.delete` | 対象の特定 |
+| `push.seen` と通知の配信 | 閲覧した投稿の特定、通知先と投稿の再確認 |
 | `reaction.toggle` | 反応先が生きているかの `EXISTS` |
 | `stats.get` | `postCount` と **`photoCount` の両方**（L65） |
 | `memory.get` | **4段の探索すべて**（1ヶ月前・半年前・1年前・ランダム。L69） |
@@ -798,7 +817,12 @@ POST /api/stripe/webhook      oRPC の外。署名を確かめ、購読を読み
 couple.update       { datingDate: string | null, marriedDate, primaryDate }
 invite.issue        -> { code, expiresAt }
 invite.accept       { code }
-post.list           { cursor?, limit } -> { items, nextCursor }
+push.status         { endpoint: string | null } -> { publicKey: string | null, enabled }
+push.subscribe      { endpoint, keys: { p256dh, auth } } -> { ok }
+push.unsubscribe    {} -> { ok }
+push.seen           { postId } -> { ok }
+post.list           { cursor?, postId? } -> { items, nextCursor }（通常20件。postId は通知から開く1件）
+                    items[].pendingReminder は自分に再通知予約がある場合だけ true
                     items の各要素は投稿者の表示名・プロフィール画像を含む（下記）
                     items[].images  [{ url, width, height }]（031。position 順）
                     imageUrl（単数）は 031 で消した。残すと2枚目以降が静かに落ちる
@@ -1041,6 +1065,14 @@ TanStack Query を**ただの置き場**として使っている。**だから�
 
 同じ判断基準を以降の設計にも適用する。
 **`ctx.coupleId` から導ける値を、クライアントから受け取らない。**
+
+### 投稿通知（071）
+
+マイページにログインした本人の端末だけで購読する。通知の許可を求める前に `/app/push-sw.js` の登録と配信用公開鍵の取得を済ませ、ボタンの操作から直ちに `PushManager.subscribe` を呼ぶ。iPhone ではホーム画面の Web アプリで使うため、マニフェストの `display` は `standalone`。通常の Safari では追加方法を案内する。
+
+`post.create` の D1 バッチで同じペアの相手の購読ごとに新着と24時間後の再通知を予約する。再通知だけは部分ユニーク索引で置き換える。新着はコミット後に `waitUntil` で送る。定期処理は毎分、期限を迎えた予約を10件ずつ処理する。両経路とも `UPDATE … RETURNING` で予約を2分間確保し、配信直前に有効なセッション・ペア・投稿・予約を照合する。一時障害時は初回を含めて4回まで。410・404 なら失効した通知先を削除する。毎時、期限切れセッションの通知先を最大100件掃除する。端末到着時刻は通知サービスと通信状態による。
+
+タップ先は `/app/timeline?post=投稿ID`。一覧と同じ認可・削除条件を使う。Web のタイムラインが前面にあり、対象カードが画面内に0.5秒表示されると `push.seen` が本人の全端末のその投稿の再通知を消す。既読時刻や既読者の一覧を保存しない。削除・購読解除・ログアウト・ペア解消でも予約が消える。配信済みの通知は回収できない。
 
 ### 投稿のレスポンスに投稿者情報を含める
 
@@ -1844,6 +1876,7 @@ CSP との関係は `security-requirements.md` 7節。
 |---|---|---|
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth | ローカル `.dev.vars` / 本番 `wrangler secret` |
 | `BETTER_AUTH_SECRET` | セッション署名 | 同上 |
+| `WEB_PUSH_VAPID` | 投稿通知の署名用鍵ペア。未設定なら配信しない（071） | ローカル `.dev.vars` / 本番 `wrangler secret` |
 | `AI_PROVIDER` | `openai` または `anthropic`（037） | 同上 |
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | **`AI_PROVIDER` が指す方だけ読む**（037） | 同上 |
 | `BETTER_AUTH_URL` | コールバックURL | ローカル `.dev.vars` / 本番 `wrangler secret` |
