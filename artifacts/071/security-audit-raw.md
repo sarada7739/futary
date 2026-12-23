@@ -8,3 +8,11 @@
 | 071 の作業ツリーで実行 | [audit.json.gz](audit.json.gz) | `6bde11ef79efb5efdd4011ac68213d3d527c9497b275bda1b52207a25cdd1a6b` |
 
 各 JSON の `advisories` と `metadata.vulnerabilities` を比較した。結果と扱いは [監査記録](../../docs/security-report.md) 参照。`gitleaks git --pre-commit --staged --redact` の [検査出力](gitleaks.json) は空配列。対象には購読の登録・解除とセッションへの紐付け、投稿時の予約、未読の判定、定期処理、配信先、生成用スクリプト、Service Worker、マイページと案内文を含む。ローカルの秘密情報や本番データは検査結果に含めない。
+
+## 実装コミット 1cb26d6 の [CI ログ](https://github.com/sarada7739/futary/actions/runs/51230342664/job/158241868117) から、監査の判定部分
+
+```text
+2026-12-23T02:41:13.8949863Z 79 vulnerabilities found
+2026-12-23T02:41:13.8950212Z Severity: 12 low | 35 moderate | 29 high (2 ignored) | 3 critical
+2026-12-23T02:41:13.8959919Z ##[error]Process completed with exit code 1.
+```

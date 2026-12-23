@@ -8,11 +8,14 @@
 | 型・lint・DB | `pnpm run type-check`、`pnpm run lint`、`pnpm run db:generate` 成功。追加生成なし |
 | 全体テスト | `VITEST_MAX_WORKERS=3` で `pnpm run test`。95ファイル、1,585件成功 |
 | 公開用 Web | `pnpm run build:public` 成功。マニフェスト、通知スクリプト、タイムラインの出力と `/app/` の登録範囲を確認 |
+| Worker | `wrangler deploy --dry-run` によるローカルのパッケージ化が成功。gzip 582.59 KiB。公開なし |
 | ブラウザ | `pnpm run test:e2e` で Chromium の未認証経路2件成功。配信したスクリプトを実際に登録。ゲストが許可を求めないことを確認 |
 | 通知用の鍵 | 一時ディレクトリの試験設定でローカル用の鍵ペア、既存値保持、二重作成の拒否、パイプ出力の形式を確認。秘密値は記録しない |
 | 依存の監査 | [監査資料](security-audit-raw.md) 参照。変更前からの High 以上が未解決 |
 
 [テスト出力の抜粋](verification.txt) と [実機確認の手順](manual-check.md) を用意した。
+
+[PR #495](https://github.com/sarada7739/futary/pull/495) の実装コミット 1cb26d6 は [CI の依存監査で停止](https://github.com/sarada7739/futary/actions/runs/51230342664/job/158241868117)。gitleaks、固定依存のインストールは成功。監査後のスキーマ・型・lint・テストは CI では実行されなかった。
 
 ## レビュー
 
