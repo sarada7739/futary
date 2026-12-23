@@ -1,6 +1,7 @@
 export * from "./auth";
 export * from "./couple";
 export * from "./post";
+export * from "./push.ts";
 export * from "./reaction";
 export * from "./event";
 export * from "./wish";

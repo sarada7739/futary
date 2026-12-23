@@ -27,7 +27,7 @@ vi.mock("../lib/auth-client", () => ({
   useSession: () => ({ data: null }),
 }));
 
-// 最新は 3.3.0「カレンダーに天気と祝日」（route /calendar）。route 無しの形（3.0.0）は最新を差し替えて
+// 最新は 3.4.0「パートナーの投稿通知」（route /profile）。route 無しの形（3.0.0）は最新を差し替えて
 // 見る（実体の配列は触らない）
 const releasesState = vi.hoisted(() => ({ latestOverride: null as null | { version: string; date: string; title: string; items: string[]; route?: string } }));
 vi.mock("../lib/releases", async (importOriginal) => {
@@ -142,18 +142,18 @@ describe("ホームの「リリース履歴を見る」（043 T2）", () => {
 });
 
 describe("「新機能のお知らせ」のシート（043 T3）", () => {
-  it("未読なら出る。最新の 1 項目（カレンダーに天気と祝日。058）だけで、題名・2 行・「使ってみる」（/calendar）。/calendar はパネルの写真があるので絵が出る", async () => {
+  it("未読なら最新の投稿通知だけを表示する。マイページにはパネルの写真がない", async () => {
     await renderHome();
     expect(screen.getByTestId("release-sheet")).toBeTruthy();
     expect(screen.getByText("新機能のお知らせ")).toBeTruthy();
     expect(screen.getByText("もっと便利に、もっと楽しく。")).toBeTruthy();
-    expect(screen.getByText("カレンダーに天気と祝日")).toBeTruthy();
-    expect(screen.getByText("マイページで地域を選ぶと、7 日先までの天気が出ます")).toBeTruthy();
-    expect(screen.getByText("祝日が赤くなります")).toBeTruthy();
+    expect(screen.getByText("パートナーの投稿通知")).toBeTruthy();
+    expect(screen.getByText("マイページで通知をオンにすると、新しい投稿をお知らせします")).toBeTruthy();
+    expect(screen.getByText("最新の投稿を24時間見ていないときは、もう一度お知らせします")).toBeTruthy();
     expect(screen.getByTestId("release-sheet-try")).toBeTruthy();
-    expect(screen.getByTestId("release-sheet-photo")).toBeTruthy();
+    expect(screen.queryByTestId("release-sheet-photo")).toBeNull();
     // 1 つ前の版は出ない（複数を溜めない）
-    expect(screen.queryByText("プレミアムで保存できる写真が 50 万枚になりました")).toBeNull();
+    expect(screen.queryByText("カレンダーに天気と祝日")).toBeNull();
   });
 
   it("route 無しの版（3.0.0 の形）なら「使ってみる」と絵は無い（最新を差し替えて）", async () => {

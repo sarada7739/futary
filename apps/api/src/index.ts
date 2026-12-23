@@ -12,6 +12,7 @@ import { createStripeGateway } from "./lib/stripe";
 import type { BillingContext } from "./lib/billing";
 import { handleStripeWebhook } from "./stripe-webhook";
 import { parseAdminEmails } from "./lib/admin-emails";
+import { dispatchPush, pushKeys } from "./lib/web-push";
 
 export interface Bindings {
   DB: D1Database;
@@ -41,6 +42,7 @@ export interface Bindings {
   STRIPE_WEBHOOK_SECRET?: string;
   // 運営のメール（カンマ区切り。wrangler secret）
   ADMIN_EMAILS?: string;
+  WEB_PUSH_VAPID?: string;
   STRIPE_PRICE_MONTHLY?: string;
   STRIPE_PRICE_YEARLY?: string;
 }
@@ -157,8 +159,20 @@ app.use("/api/*", async (c, next) => {
     openaiApiKey: c.env.AI_PROVIDER === "openai" ? c.env.OPENAI_API_KEY : undefined,
     anthropicApiKey: c.env.AI_PROVIDER === "anthropic" ? c.env.ANTHROPIC_API_KEY : undefined,
   };
+  const keys = pushKeys(c.env.WEB_PUSH_VAPID);
   const context: RpcContext = {
     db: c.env.DB,
+    sessionId: session?.session.id,
+    push: keys ? {
+      publicKey: keys.publicKey,
+      dispatch(coupleId, postId) {
+        // 応答は配信を待たない。失敗しても D1 に予約が残り、定期処理が拾う。
+        c.executionCtx.waitUntil(
+          dispatchPush(c.env.DB, keys, Math.floor(Date.now() / 1000), { coupleId, postId })
+            .catch(() => console.error("投稿通知の処理を定期実行へ延期しました")),
+        );
+      },
+    } : undefined,
     bucket: c.env.BUCKET,
     r2Sign,
     aiEnv,
@@ -191,4 +205,20 @@ app.all("*", async (c) => {
   return withContentSecurityPolicy(res, c.req.path, c.env.R2_ACCOUNT_ID);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  async scheduled(controller: ScheduledController, env: Bindings) {
+    const now = Math.floor(Date.now() / 1000);
+    if (Math.floor(controller.scheduledTime / 60000) % 60 === 0) {
+      // 明示的にログアウトせず期限が切れたセッションの配信先も残さない。
+      await env.DB.prepare(
+        `DELETE FROM push_subscriptions WHERE session_id IN (
+           SELECT sub.session_id FROM push_subscriptions sub JOIN session s ON s.id = sub.session_id
+            WHERE s.expires_at <= ?1 LIMIT 100
+         )`,
+      ).bind(now).run();
+    }
+    const keys = pushKeys(env.WEB_PUSH_VAPID);
+    if (keys) await dispatchPush(env.DB, keys, now);
+  },
+};

@@ -1,0 +1,34 @@
+pnpm run type-check
+packages/date type-check: Done
+packages/ui type-check: Done
+packages/contract type-check: Done
+packages/db type-check: Done
+apps/api pretype-check: Done
+apps/app type-check: Done
+apps/api type-check: Done
+
+pnpm run lint
+$ eslint .
+
+pnpm run test
+packages/date test:  Test Files  1 passed (1)
+packages/date test:       Tests  68 passed (68)
+packages/date test:    Duration  234ms (transform 33ms, setup 0ms, import 50ms, tests 27ms, environment 0ms)
+packages/ui test:  Test Files  4 passed (4)
+packages/ui test:       Tests  23 passed (23)
+packages/ui test:    Duration  347ms (transform 62ms, setup 0ms, import 118ms, tests 19ms, environment 0ms)
+packages/db test:  Test Files  1 passed (1)
+packages/db test:       Tests  34 passed (34)
+packages/db test:    Duration  211ms (transform 42ms, setup 0ms, import 59ms, tests 21ms, environment 0ms)
+apps/api test:  Test Files  34 passed (34)
+apps/api test:       Tests  822 passed (822)
+apps/api test:    Duration  45.09s (transform 10.38s, setup 84.17s, import 1.67s, tests 10.98s, environment 4ms)
+apps/app test:  Test Files  55 passed (55)
+apps/app test:       Tests  638 passed (638)
+apps/app test:    Duration  61.61s (transform 1.71s, setup 17.12s, import 23.18s, tests 77.60s, environment 56.47s)
+
+pnpm run test:e2e
+  ok 1 e2e\demo-guest.spec.ts:9:3 › 未認証のデモ閲覧経路 › 通知用のファイルを /app/ に配信し、ゲストには通知の許可を求めない (1.1s)
+  ok 2 e2e\demo-guest.spec.ts:36:3 › 未認証のデモ閲覧経路 › ゲストではじめるとデモデータが閲覧でき、書き込みは拒否される (372ms)
+
+  2 passed (30.3s)

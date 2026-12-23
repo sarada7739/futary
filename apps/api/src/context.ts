@@ -4,6 +4,9 @@ import type { BillingContext } from "./lib/billing";
 
 export interface RpcContext {
   db: D1Database;
+  // ログインを失ったブラウザには送らない。手続きには署名用の秘密鍵を渡さない。
+  sessionId?: string;
+  push?: { publicKey: string; dispatch: (coupleId: string, postId: string) => void };
   // 画像本体は Worker を経由しない。署名付き URL を発行するためだけに使う（lib/r2-signed-url.ts）
   bucket: R2Bucket;
   r2Sign: R2SignConfig;

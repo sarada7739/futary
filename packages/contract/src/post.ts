@@ -42,6 +42,8 @@ export const postSchema = z.object({
   // 008: 投稿カードに投稿者名・アバターを出すため追加。null許容の理由・
   // authorImageの出どころは architecture.md 5節参照
   authorName: z.string().nullable(),
+  // 自分宛てに再通知の予約がある投稿だけ、表示したときに取り消す（071）。
+  pendingReminder: z.boolean().optional(),
   authorImage: z.string().nullable(),
   body: z.string(),
   // 031: imageUrl（単数）は契約から消した。残すと「1枚目だけ見ればいい」
@@ -58,7 +60,7 @@ export type PostImage = z.infer<typeof postImageSchema>;
 // post.list: カーソルページング（1回20件固定）。cursor は created_at と id の
 // 複合を不透明な文字列にエンコードしたもので、クライアントは中身を解釈しない
 export const postListContract = oc
-  .input(z.object({ cursor: z.string().optional() }))
+  .input(z.object({ cursor: z.string().optional(), postId: z.uuid().optional() }))
   .output(z.object({ items: z.array(postSchema), nextCursor: z.string().nullable() }))
   .errors({
     FORBIDDEN: {},

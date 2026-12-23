@@ -3,6 +3,7 @@ import { implementer } from "../implementer";
 import { isConstraintViolation } from "./couple";
 import { createGetUrl, imageKeyFor, MAX_IMAGE_BYTES, resolveUserImage, type R2SignConfig } from "../lib/r2-signed-url";
 import { readProcedure, writeProcedure } from "./base";
+import { enqueuePostPush } from "../lib/web-push";
 
 const PAGE_SIZE = 20;
 // 契約の postUploadUrlContract（z.literal）と同じ値。署名付き PUT URL は Content-Type を強制できないので、
@@ -13,6 +14,7 @@ interface PostRow {
   id: string;
   author_id: string;
   author_name: string | null;
+  pending_reminder?: number;
   author_image: string | null;
   body: string;
   created_at: number;
@@ -130,6 +132,7 @@ async function toPost(
     id: row.id,
     authorId: row.author_id,
     authorName: row.author_name,
+    ...(row.pending_reminder ? { pendingReminder: true } : {}),
     authorImage,
     body: row.body,
     images,
@@ -176,24 +179,20 @@ const postList = implementer.post.list.use(readProcedure).handler(async ({ conte
   }
 
   // 次ページの有無を 1 回のクエリで判定するため PAGE_SIZE + 1 件取る
-  const stmt = cursor
-    ? db
-        .prepare(
-          `SELECT ${POST_COLUMNS} FROM ${POST_FROM}
-            WHERE posts.couple_id = ?1 AND posts.deleted_at IS NULL
-              AND (posts.created_at < ?2 OR (posts.created_at = ?2 AND posts.id < ?3))
-            ORDER BY posts.created_at DESC, posts.id DESC
-            LIMIT ?4`,
-        )
-        .bind(coupleId, cursor.createdAt, cursor.id, PAGE_SIZE + 1)
-    : db
-        .prepare(
-          `SELECT ${POST_COLUMNS} FROM ${POST_FROM}
-            WHERE posts.couple_id = ?1 AND posts.deleted_at IS NULL
-            ORDER BY posts.created_at DESC, posts.id DESC
-            LIMIT ?2`,
-        )
-        .bind(coupleId, PAGE_SIZE + 1);
+  // 通知から開いたときだけ1件に絞る。自動取得では予約を消さず、自分宛ての有無だけ渡す。
+  const filter = input.postId
+    ? "AND posts.id = ?4"
+    : cursor ? "AND (posts.created_at < ?4 OR (posts.created_at = ?4 AND posts.id < ?5))" : "";
+  const params = input.postId ? [input.postId] : cursor ? [cursor.createdAt, cursor.id] : [];
+  const stmt = db.prepare(
+    `SELECT ${POST_COLUMNS},
+       EXISTS (SELECT 1 FROM push_jobs j JOIN push_subscriptions s ON s.session_id = j.session_id
+                WHERE j.post_id = posts.id AND j.reminder = 1 AND s.couple_id = ?1 AND s.user_id = ?2)
+         AS pending_reminder
+       FROM ${POST_FROM}
+      WHERE posts.couple_id = ?1 AND posts.deleted_at IS NULL ${filter}
+      ORDER BY posts.created_at DESC, posts.id DESC LIMIT ?3`,
+  ).bind(coupleId, context.userId, PAGE_SIZE + 1, ...params);
 
   const { results } = await stmt.all<PostRow>();
 
@@ -277,12 +276,23 @@ const postCreate = implementer.post.create.use(writeProcedure).handler(async ({ 
     ),
   ];
 
+  if (context.push) statements.push(enqueuePostPush(db, coupleId, userId, id, now));
+  let queued: boolean;
   try {
-    await db.batch(statements);
+    const results = await db.batch(statements);
+    queued = Boolean(context.push && results.at(-1)?.meta.changes);
   } catch (error) {
     // post_images.key の UNIQUE 違反 = 同じ imageId が既に別の投稿に使われている
     if (isConstraintViolation(error)) throw errors.INVALID_INPUT();
     throw error;
+  }
+  if (queued) {
+    try {
+      context.push?.dispatch(coupleId, id);
+    } catch {
+      // 保存済みなので、即時処理を開始できなくても成功を返す。予約は定期処理が拾う。
+      console.error("投稿通知を開始できませんでした");
+    }
   }
 
   return toPost(
@@ -321,6 +331,10 @@ const postDelete = implementer.post.delete.use(writeProcedure).handler(async ({ 
          RETURNING id AS id`,
       )
       .bind(nowSeconds(), input.id, coupleId),
+    db.prepare(
+      `DELETE FROM push_jobs WHERE post_id = ?1
+         AND EXISTS (SELECT 1 FROM posts WHERE id = ?1 AND couple_id = ?2)`,
+    ).bind(input.id, coupleId),
     db
       .prepare(
         `DELETE FROM reactions
@@ -341,7 +355,7 @@ const postDelete = implementer.post.delete.use(writeProcedure).handler(async ({ 
   const row = batchResults[0]?.results[0];
   if (!row) throw errors.NOT_FOUND();
 
-  const imageKeys = (batchResults[2]?.results ?? [])
+  const imageKeys = (batchResults[3]?.results ?? [])
     .map((image) => image.key)
     .filter((key): key is string => typeof key === "string");
 

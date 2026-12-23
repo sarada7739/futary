@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@better-auth/expo": "^1.7.2",
+    "@block65/webcrypto-web-push": "2.0.0",
     "@futary/contract": "workspace:*",
     "@futary/date": "workspace:*",
     "@futary/db": "workspace:*",

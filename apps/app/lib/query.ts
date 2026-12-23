@@ -1,7 +1,7 @@
 import { AppState, Platform } from "react-native";
 import { QueryClient, focusManager } from "@tanstack/react-query";
 
-// 通知を作らず、画面が前面にある間だけポーリングで更新する（ADR-008）。Web は visibilitychange を TanStack Query が
+// 投稿通知（071）とは別に、画面が前面にある間だけポーリングで更新する。Web は visibilitychange を TanStack Query が
 // 見ているので、ネイティブ（AppState）の分だけここで focusManager に配線する（背景では refetchInterval が止まる）
 if (Platform.OS !== "web") {
   AppState.addEventListener("change", (status) => {

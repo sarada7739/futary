@@ -446,3 +446,9 @@ TITLE_LENGTH`へのリネーム）はAが「良い判断」として維持を指
 そのまま残る）。テストは全て`INVALID_INPUT`から`BAD_REQUEST`へ張り替えた
 （コードまで突き合わせる。`conventions.md`5節）。詳細は
 `docs/worklog.md`2026-09-02「fix/wish-input-validation」参照。
+
+## [2026-12-23] 071 投稿通知の確認
+
+- 変更前の main（f2dff08）と 071 の `pnpm audit --json` は、両方とも Critical 3、High 29、Moderate 35、Low 12。依存数は983から985になった。両方の `advisories` 全体（経路・対象版を含む）は一致した。追加した `@block65/webcrypto-web-push` と `uint8array-extras` に由来する指摘は検出していない。
+- **High 以上は未解決。公開不可。** Critical には Better Auth、cross-spawn、Vite が含まれる。ログインに使う Better Auth を含め、既存の全経路の到達可能性は未評価。運用中の依存の更新と検証は別途必要。無視リストや CI の基準は変えていない。各指摘の番号・該当版・修正版・経路は `artifacts/071/security-audit-raw.md` と同じディレクトリに原文で保存した。
+- 通知の経路では `writeProcedure`、ペア・本人・送信時のセッション確認、デモの拒否、論理削除、退会時の消去、配信先制限、リダイレクト拒否、配信例外をログに含めない処理を確認した。投稿内容を含む端末表示は明示的にオンにした人だけが対象。実機のロック画面や外部サービスの配信結果は未確認。

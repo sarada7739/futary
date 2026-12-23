@@ -14,6 +14,17 @@ export type Release = {
 // 新しい順。先頭が最新。LATEST_VERSION は先頭から取る（2 箇所に持たない）
 export const RELEASES: readonly Release[] = [
   {
+    version: "3.4.0",
+    date: "2026-12-23",
+    title: "パートナーの投稿通知",
+    items: [
+      "マイページで通知をオンにすると、新しい投稿をお知らせします",
+      "最新の投稿を24時間見ていないときは、もう一度お知らせします",
+      "投稿通知についてプライバシーポリシーを更新しました",
+    ],
+    route: "/profile",
+  },
+  {
     version: "3.3.0",
     date: "2026-09-17",
     title: "カレンダーに天気と祝日",

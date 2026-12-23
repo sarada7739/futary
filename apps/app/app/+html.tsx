@@ -16,8 +16,8 @@ export default function Root({ children }: { children: React.ReactNode }) {
         <ScrollViewStyleReset />
         <link rel="apple-touch-icon" href={`${baseUrl}/apple-touch-icon.png`} />
         <link rel="manifest" href={`${baseUrl}/manifest.webmanifest`} />
-        {/* ホーム画面に出る名前。開き方（display: browser）は変えない。apple-mobile-web-app-capable は入れない
-            （standalone だとホーム画面から開いたとき Safari の枠が消え、Google ログインから戻ってこないことがある） */}
+        {/* iPhone で投稿通知を受けるため、ホーム画面からは Web アプリで起動する（071） */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Nisoine" />
         {/* colors.primary と同じ値のリテラル。@futary/ui から import すると、静的書き出しを行う Node 側のバンドルに
             react-native が入る（index.ts が components を丸ごと re-export している）。landing の style.css と同じ事情 */}
