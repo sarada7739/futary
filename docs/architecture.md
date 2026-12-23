@@ -157,6 +157,8 @@ Worker は `run_worker_first = true` で全リクエストを先に受け、静�
 ### Better Auth 管理テーブル
 `user` / `session` / `account` / `verification`。スキーマは Better Auth の定義に従う。
 
+Better Auth 1.7.31 は `providerId` と `accountId` で本人を特定する。1.7.2 当時の必須列 `account.issuer` は旧版と共存できるよう残す。Google だけを扱う間は、Drizzle の挿入時の既定値で従来の `https://accounts.google.com` を補う。既存行は変更しない。Google 以外のプロバイダーを追加する前にこの列の必須制約を外す。
+
 ### アプリケーションテーブル
 
 ```

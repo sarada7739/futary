@@ -2,9 +2,9 @@
 
 ## 2026-12-23　071 投稿通知
 
-- [071](tasks/071-timeline-push.md) は `task/071-timeline-push` でローカル実装と動作検証を完了。基点は origin/main f2dff08。別ブランチの未公開の 070 は含めない。PR と最新 CI の確認までが今回の依頼。**マージ・本番の鍵設定・D1 移行・デプロイは保留。**
-- [PR #495](https://github.com/sarada7739/futary/pull/495) はドラフト。実装コミット 1cb26d6 の [CI](https://github.com/sarada7739/futary/actions/runs/51230342664) は依存監査で失敗。変更前から Critical 3、High 29 が未解決。型・lint・テストはローカル成功、CI では監査より後のため未実行。[レビュー](../artifacts/071/review.md) と [監査結果](../artifacts/071/security-audit-raw.md) を参照。公開前に依存を修正し、PR の最新 CI の成功を確認する。
-- iPhone の実受信、Google ログインからの復帰、24時間後の実配信は未確認。公開の許可を得た後に利用者とパートナーで [実機確認](../artifacts/071/manual-check.md) を行い、結果だけを作業ログに追記する。
+- [071](tasks/071-timeline-push.md) は `task/071-timeline-push`、[PR #495](https://github.com/sarada7739/futary/pull/495)。基点は origin/main f2dff08。別ブランチの未公開の 070 は含めない。ユーザーから脆弱性を解消して本番に反映する依頼を受けた。
+- [公開前検証](../artifacts/071/release.md) で除外なしの監査0件、全テスト1,587件とブラウザ2件が成功。次は PR の最新 CI を確認し、成功したら squash merge。既存の GitHub production 承認を維持し、通知用鍵の初回設定と D1 移行・デプロイ、公開先の疎通を確認する。
+- iPhone の実受信、Google ログインからの復帰、24時間後の実配信は未確認。公開後に利用者とパートナーで [実機確認](../artifacts/071/manual-check.md) を行い、結果だけを作業ログに追記する。
 - 以下は origin/main からの引き継ぎ。製品の既存の確認待ちや未着手の作業は継続する。
 
 ---

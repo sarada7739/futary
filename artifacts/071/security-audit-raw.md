@@ -16,3 +16,7 @@
 2026-12-23T02:41:13.8950212Z Severity: 12 low | 35 moderate | 29 high (2 ignored) | 3 critical
 2026-12-23T02:41:13.8959919Z ##[error]Process completed with exit code 1.
 ```
+
+## 依存更新後
+
+`pnpm audit --json` の出力を [最初の更新](audit-update.json) と [公開候補](audit-release.json) に保存した。両方とも `ignoreGhsas` の設定なし。公開候補では Expo と React Native の互換範囲をそろえ、不要になった依存の固定も外した。

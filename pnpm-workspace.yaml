@@ -4,76 +4,19 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
-minimumReleaseAgeExclude:
-  - miniflare@5.20261001.0-alpha
-  - wrangler@4.146.0
-  - '@better-auth/core@1.7.2'
-  - '@better-auth/drizzle-adapter@1.7.2'
-  - '@better-auth/kysely-adapter@1.7.2'
-  - '@better-auth/memory-adapter@1.7.2'
-  - '@better-auth/mongo-adapter@1.7.2'
-  - '@better-auth/prisma-adapter@1.7.2'
-  - '@better-auth/telemetry@1.7.2'
-  - better-auth@1.7.2
-  - '@better-auth/expo@1.7.2'
-  - '@cloudflare/workerd-darwin-64@1.20261001.1'
-  - '@cloudflare/workerd-darwin-arm64@1.20261001.1'
-  - '@cloudflare/workerd-linux-64@1.20261001.1'
-  - '@cloudflare/workerd-linux-arm64@1.20261001.1'
-  - '@cloudflare/workerd-windows-64@1.20261001.1'
-  - workerd@1.20261001.1
-  - '@cloudflare/workers-types@5.20261001.1'
-# L11・security-requirements.md 9節「修正版の無い勧告の扱い（無視リスト）」。
-# 登録できるのは A だけ。B は自分を通すために足さない（塞がれたら A に上げる）。
-# CIが陳腐化を検出する（scripts/check-audit-ignore-staleness.mjs。無視リストを
-# 外した状態でも各項目がaudit結果に現れなくなったら赤にする）。
-# 016のリリース前に全項目を再評価する
-auditConfig:
-  ignoreGhsas:
-    # image-size 1.2.1（経路: @better-auth/expo -> expo -> @expo/cli -> react-native
-    # -> metro@0.87 -> image-size）。ICNSパーサのDoS。修正版は 2.0.3 だが、metro@0.87 が
-    # ^1.0.2 を宣言し require("image-size").default(content) で呼ぶので 2.x へ override
-    # できない。Metro（開発時のバンドラ）経由のみで、Worker と配信アセットには含まれない。
-    # metro が image-size ^2 を宣言したら（または image-size 1.x に修正版が出たら）消すこと
-    - GHSA-w3rx-r6r6-pgpr
-    # image-size（同上の経路）。JXL/HEIFパーサのDoS。到達可能性・削除条件は上と同じ
-    - GHSA-5p2g-fcmc-qvqq
-    # node-forge 1.4.0（経路: @better-auth/expo -> expo -> @expo/cli、および
-    # @expo/cli -> @expo/code-signing-certificates）。RSA PKCS#1 v1.5 の署名検証の不備。
-    # 修正版なし（<= 1.4.0 全部）。Expo の開発・ビルド時の道具だけで、Worker と配信アセットには
-    # 含まれない。修正版が出たら（Expo が上げたら）消すこと
-    - GHSA-86w9-cpqp-85rv
-    # braces 3.0.3（経路: metro-file-map@0.84・0.87、@expo/metro-file-map -> micromatch -> braces）。
-    # 深く入れ子のパターンでのスタック枯渇（DoS）。修正版なし（<= 3.0.3 全部）。Metro の
-    # ファイル監視（開発時）だけで、Worker と配信アセットには含まれない。修正版が出たら消すこと
-    - GHSA-vfj7-8cjw-p6xm
-# 推移的依存の既知脆弱性への追随（security-requirements.md 9節 T7）。
-# 修正版がある勧告は無視リストに入れず、ここで上げる。
 overrides:
-  # js-yaml GHSA-2883-xcg3-v3hh（merge key の CPU 消費）。経路:
-  # @better-auth/expo -> expo -> @expo/cli -> @expo/xcpretty -> js-yaml。
-  # 宣言範囲 ^4.1.0 は 4.3.2 を含むが、pnpm update は推移的依存を動かさない
-  # ため override で固定する（実測: `pnpm update -r --depth=Infinity js-yaml`
-  # で lockfile が変わらなかった）。Xcode ログ整形（iOS ビルド時）のみで、
-  # デプロイ後の Worker と配信アセットには含まれない。
-  # @expo/xcpretty が js-yaml>=4.3.2 を解決するようになったら消すこと
-  "js-yaml@<4.3.2": "4.3.2"
-  # 069。以下 4 つは 2026-10-07 に公開された勧告。`pnpm update -r --depth=Infinity`
-  # では lockfile が変わらず（実測）、親の最新版も同じ範囲・同じ版を宣言しているので override で上げる。
-  # shell-quote GHSA-pqg4-j6r4-53mv（critical）。経路: react-native -> react-devtools-core
-  # （^1.6.1 を宣言。範囲は修正版を含む）。React Native の開発ツール（開発時）だけで、
-  # Worker と配信アセットには含まれない。lockfile が shell-quote>=1.11.0 を解決するようになったら消すこと
-  "shell-quote@<1.11.0": "1.11.0"
-  # source-map-js GHSA-68fv-2mgg-jv7q（high）。経路: postcss・css-tree（どちらも ^1.2.1 を宣言）。
-  # ビルド・テスト時の CSS の処理だけで、Worker と配信アセットには含まれない。
-  # lockfile が source-map-js>=1.2.2 を解決するようになったら消すこと
-  "source-map-js@<1.2.2": "1.2.2"
-  # compression GHSA-vc2v-76pw-4v95（high）。経路: @expo/cli（^1.7.4 を宣言）。Expo の開発サーバ
-  # だけで、Worker と配信アセットには含まれない。lockfile が compression>=1.8.2 を解決するように
-  # なったら消すこと
-  "compression@<1.8.2": "1.8.2"
-  # sharp GHSA-wq5f-xc86-pv6w（high。librsvg）。経路: wrangler・@cloudflare/vitest-plugin -> miniflare。
-  # miniflare は sharp を 0.35.4 に固定していて、最新（5.20261006.0-alpha）も 0.35.4。
-  # `wrangler dev`・テストの画像の処理（開発時）だけで、Worker と配信アセットには含まれない。
-  # miniflare が sharp>=0.35.5 を宣言したら消すこと
-  "sharp@<0.35.5": "0.35.5"
+  # Expo SDK 57 と React Native 0.86.2 の互換範囲にそろえる。自動選択では別系列が混在する。
+  "@react-native/metro-config": "0.86.2"
+  "react-native-worklets": "0.10.1"
+  # 071 公開前監査。依存元の更新だけで修正版が選ばれるようになったら、該当指定を外す。
+  # ESLint と Expo の開発用ファイル探索。GHSA-g3hv-75wg-m249、GHSA-c859-jr93-m5j4。
+  "minimatch@10": "11.0.21"
+  # Drizzle Kit の生成時のみ。GHSA-67mh-4wv8-2f99。esm-loader が旧版を要求する。
+  "@esbuild-kit/core-utils>esbuild": "0.28.2"
+  # Expo の iOS ビルド用 xcode から参照。GHSA-rwwr-mcmf-whxp。
+  "simple-plist>plist": "5.2.2"
+  # Expo Router の URL 解析。GHSA-vcc3-ghjq-m6fr、GHSA-qr28-fpjm-wq7f。更新時は下のパッチも見直す。
+  "query-string>decode-uri-component": "0.5.1"
+# Expo Router は query-string の名前付きエクスポートを使う。7系のままデコーダーの既定エクスポートに対応する。
+patchedDependencies:
+  query-string@7.1.3: patches/query-string@7.1.3.patch
