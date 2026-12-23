@@ -2,9 +2,9 @@
 
 ## 2026-12-23　071 投稿通知
 
-- [071](tasks/071-timeline-push.md) は `task/071-timeline-push`、[PR #495](https://github.com/sarada7739/futary/pull/495)。基点は origin/main f2dff08。別ブランチの未公開の 070 は含めない。ユーザーから脆弱性を解消して本番に反映する依頼を受けた。
-- [公開前検証](../artifacts/071/release.md) で除外なしの監査0件、全テスト1,587件とブラウザ2件が成功。次は PR の最新 CI を確認し、成功したら squash merge。既存の GitHub production 承認を維持し、通知用鍵の初回設定と D1 移行・デプロイ、公開先の疎通を確認する。
-- iPhone の実受信、Google ログインからの復帰、24時間後の実配信は未確認。公開後に利用者とパートナーで [実機確認](../artifacts/071/manual-check.md) を行い、結果だけを作業ログに追記する。
+- [071](tasks/071-timeline-push.md) は [PR #495](https://github.com/sarada7739/futary/pull/495) で main `52eb816` に反映し、[本番公開](https://github.com/sarada7739/futary/actions/runs/51233697170) に成功。別ブランチの未公開の 070 は含めていない。
+- [公開前後の検証](../artifacts/071/release.md) で除外なしの依存監査と未解決の Dependabot 警告はどちらも0件。1,587件のテスト、ブラウザ2件、[main の CI](https://github.com/sarada7739/futary/actions/runs/51233697225) が成功。鍵の登録、D1 の 0027 適用、毎分の定期実行設定、公開先7項目の応答を確認済み。
+- iPhone の実受信、Google ログインからの復帰、24時間後の実配信は未確認。利用者とパートナーで [実機確認](../artifacts/071/manual-check.md) を行い、結果だけを作業ログに追記する。
 - 以下は origin/main からの引き継ぎ。製品の既存の確認待ちや未着手の作業は継続する。
 
 ---
